@@ -11,48 +11,54 @@ jobs:
       - name: Say hello
         run: echo "Hello from an Ubuntu VM!"
 
-      - name: Diagnose GitHub release endpoint
-        shell: bash
-        run: |
-          set -u
-
-          ISO_URL="https://github.com/xecured/files/releases/download/arch-full/archlinux-2026.06.01-x86_64.iso"
-
-          echo "===== RUNNER ====="
-          echo "Runner image: ubuntu-latest"
-          uname -a
-          wget --version | head -n 1
-
-          echo
-          echo "===== DNS RESOLUTION ====="
-          getent ahosts github.com || true
-          getent ahosts release-assets.githubusercontent.com || true
-
-          echo
-          echo "===== RELEASE ENDPOINT HEAD PROBE ====="
-          echo "This HEAD-only probe does not download the ISO."
-          wget \
-            --server-response \
-            --spider \
-            --tries=1 \
-            --timeout=30 \
-            "$ISO_URL" 2>&1 || true
-
-      - name: Test internet speed with Arch Linux ISO
+      - name: Resolve release asset through GitHub API
+        id: release
         shell: bash
         run: |
           set -euo pipefail
 
-          ISO_URL="https://github.com/xecured/files/releases/download/arch-full/archlinux-2026.06.01-x86_64.iso"
-          echo "===== DOWNLOAD SPEED TEST (WGET) ====="
-          echo "Asset: $ISO_URL"
-          echo "Wget follows HTTP redirects automatically; retrying transient HTTP/network errors."
+          API_URL="https://api.github.com/repos/xecured/files/releases/tags/arch-full"
+          ASSET_NAME="archlinux-2026.06.01-x86_64.iso"
+          RELEASE_JSON="$RUNNER_TEMP/release.json"
+
+          echo "===== RUNNER ====="
+          uname -a
+          wget --version | head -n 1
+
+          echo
+          echo "===== GITHUB API RELEASE METADATA ====="
+          echo "Fetching public release metadata with Wget (no token required)."
+          wget \
+            --quiet \
+            --header="Accept: application/vnd.github+json" \
+            --header="X-GitHub-Api-Version: 2022-11-28" \
+            --output-document="$RELEASE_JSON" \
+            "$API_URL"
+
+          echo "Release tag: $(jq -r '.tag_name' "$RELEASE_JSON")"
+          ASSET_ID="$(jq -er --arg name "$ASSET_NAME" '.assets[] | select(.name == $name) | .id' "$RELEASE_JSON")"
+          echo "Asset: $ASSET_NAME"
+          echo "Asset ID: $ASSET_ID"
+          echo "asset_id=$ASSET_ID" >> "$GITHUB_OUTPUT"
+
+      - name: Test internet speed with Arch Linux ISO via API
+        shell: bash
+        env:
+          ASSET_ID: ${{ steps.release.outputs.asset_id }}
+        run: |
+          set -euo pipefail
+
+          ASSET_URL="https://api.github.com/repos/xecured/files/releases/assets/$ASSET_ID"
+
+          echo "===== DOWNLOAD SPEED TEST (WGET + GITHUB API) ====="
+          echo "Asset ID: $ASSET_ID"
+          echo "Requesting the asset with Accept: application/octet-stream."
+          echo "Wget will follow GitHub's redirect to the release-asset CDN."
           echo
 
-          # GNU Wget follows redirects by default. Retry common transient
-          # gateway/server responses in case GitHub's release endpoint is
-          # temporarily unavailable before it returns the asset redirect.
           wget \
+            --header="Accept: application/octet-stream" \
+            --header="X-GitHub-Api-Version: 2022-11-28" \
             --max-redirect=20 \
             --tries=5 \
             --waitretry=5 \
@@ -63,7 +69,7 @@ jobs:
             --server-response \
             --progress=dot:giga \
             --output-document=/dev/null \
-            "$ISO_URL"
+            "$ASSET_URL"
 
           echo
           echo "The file was streamed to /dev/null and was not saved on the runner."
