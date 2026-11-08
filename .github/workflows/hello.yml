@@ -19,16 +19,22 @@ jobs:
           ISO_URL="https://github.com/xecured/files/releases/download/arch-full/archlinux-2026.06.01-x86_64.iso"
           echo "===== DOWNLOAD SPEED TEST (CURL) ====="
           echo "Asset: $ISO_URL"
-          echo "Following HTTP redirects and streaming the complete ISO to /dev/null."
+          echo "Following redirects and retrying transient server/gateway errors."
           echo
 
-          # -L follows GitHub release-asset redirects (including the temporary
-          # release-assets URL); --fail makes HTTP 4xx/5xx responses fail the job.
+          # GitHub's release endpoint can occasionally return a gateway error
+          # before issuing its asset redirect. -L follows redirects when they
+          # are available; retries handle transient 5xx/network failures.
           curl \
             --location \
             --fail \
             --show-error \
             --silent \
+            --retry 5 \
+            --retry-all-errors \
+            --retry-delay 5 \
+            --retry-max-time 180 \
+            --connect-timeout 30 \
             --output /dev/null \
             --progress-bar \
             --write-out $'\n===== DOWNLOAD SUMMARY =====\nHTTP status: %{http_code}\nRedirects followed: %{num_redirects}\nDownloaded: %{size_download} bytes\nTotal time: %{time_total} seconds\nAverage speed: %{speed_download} bytes/sec (%{speed_download} B/s)\n' \
