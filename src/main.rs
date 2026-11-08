@@ -41,6 +41,7 @@ fn build_client() -> Result<Client> {
             "release-download-bench/",
             env!("CARGO_PKG_VERSION")
         ))
+        .https_only(true)
         .connect_timeout(Duration::from_secs(30))
         .read_timeout(Duration::from_secs(90))
         .pool_idle_timeout(Duration::from_secs(120))
@@ -113,6 +114,11 @@ async fn send_get(
     byte_range: Option<(u64, u64)>,
 ) -> Result<Response> {
     let mut last_error = None;
+    let target = if url.starts_with("https://api.github.com/") {
+        "GitHub API"
+    } else {
+        "release CDN"
+    };
 
     for attempt in 1..=MAX_ATTEMPTS {
         let mut request = client
@@ -151,7 +157,7 @@ async fn send_get(
                     error.is_connect() || error.is_timeout() || error.is_request();
 
                 if !retryable || attempt == MAX_ATTEMPTS {
-                    return Err(error).with_context(|| format!("request failed: {url}"));
+                    return Err(error).with_context(|| format!("request to {target} failed"));
                 }
 
                 last_error = Some(error.to_string());
@@ -169,8 +175,8 @@ async fn send_get(
     }
 
     Err(anyhow!(
-        "request failed after {MAX_ATTEMPTS} attempts: {}",
-        last_error.unwrap_or_else(|| url.to_owned())
+        "request to {target} failed after {MAX_ATTEMPTS} attempts: {}",
+        last_error.unwrap_or_else(|| "server kept returning a retryable response".to_owned())
     ))
 }
 
