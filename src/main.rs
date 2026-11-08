@@ -4,7 +4,6 @@ use reqwest::header::{
     ACCEPT, ACCEPT_ENCODING, CONTENT_RANGE, RETRY_AFTER, RANGE,
 };
 use reqwest::{Client, Response, StatusCode};
-use serde::Deserialize;
 use std::env;
 use std::sync::{
     atomic::{AtomicU64, Ordering},
@@ -14,26 +13,10 @@ use std::time::{Duration, Instant};
 use tokio::task::{JoinHandle, JoinSet};
 use tokio::time::sleep;
 
-const RELEASE_URL: &str =
-    "https://api.github.com/repos/xecured/files/releases/tags/arch-full";
-const ASSET_NAME: &str = "archlinux-2026.06.01-x86_64.iso";
 const API_VERSION: &str = "2022-11-28";
 const MAX_ATTEMPTS: usize = 4;
 const MAX_CONNECTIONS: usize = 8;
 const PARALLEL_MIN_SIZE: u64 = 64 * 1024 * 1024;
-
-#[derive(Debug, Deserialize)]
-struct Release {
-    tag_name: String,
-    assets: Vec<ReleaseAsset>,
-}
-
-#[derive(Debug, Deserialize)]
-struct ReleaseAsset {
-    id: u64,
-    name: String,
-    size: u64,
-}
 
 fn build_client() -> Result<Client> {
     Ok(Client::builder()
@@ -178,23 +161,6 @@ async fn send_get(
         "request to {target} failed after {MAX_ATTEMPTS} attempts: {}",
         last_error.unwrap_or_else(|| "server kept returning a retryable response".to_owned())
     ))
-}
-
-async fn fetch_release(client: &Client, token: Option<&str>) -> Result<Release> {
-    let response = send_get(
-        client,
-        RELEASE_URL,
-        token,
-        "application/vnd.github+json",
-        None,
-    )
-    .await
-    .context("fetching GitHub release metadata")?;
-
-    response
-        .json::<Release>()
-        .await
-        .context("parsing GitHub release metadata")
 }
 
 fn parse_content_range(value: &str) -> Option<(u64, u64, u64)> {
