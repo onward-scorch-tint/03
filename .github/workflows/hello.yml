@@ -11,40 +11,24 @@ jobs:
       - name: Say hello
         run: echo "Hello from an Ubuntu VM!"
 
-      - name: Test internet speed
+      - name: Test internet speed with Arch Linux ISO
         shell: bash
         run: |
           set -euo pipefail
 
-          TEST_URL="https://speed.cloudflare.com"
-          echo "===== INTERNET LATENCY ====="
-          for i in 1 2 3; do
-            curl -fsS -o /dev/null -w "Ping $i: %{time_total} seconds\n" "$TEST_URL/__down?bytes=0"
-          done
+          ISO_URL="https://github.com/xecured/files/releases/download/arch-full/archlinux-2026.06.01-x86_64.iso"
+          echo "===== DOWNLOAD SPEED TEST (WGET) ====="
+          echo "Asset: $ISO_URL"
+          echo "Downloading the complete ISO to /dev/null; progress and transfer rate will be shown below."
+          echo
+
+          start_time=$(date +%s)
+          wget --progress=bar:force:noscroll --output-document=/dev/null "$ISO_URL"
+          end_time=$(date +%s)
+          elapsed=$((end_time - start_time))
 
           echo
-          echo "===== DOWNLOAD SPEED ====="
-          for i in 1 2 3; do
-            result=$(curl -fsS -o /dev/null -w "%{time_total} %{size_download}" "$TEST_URL/__down?bytes=10000000")
-            read -r seconds bytes <<< "$result"
-            awk -v s="$seconds" -v b="$bytes" 'BEGIN {
-              if (s > 0) printf "Download %d: %.2f Mbps (%.2f MB/s)\n", '"$i"', b * 8 / s / 1000000, b / s / 1000000;
-              else print "Download '"$i"': measurement unavailable";
-            }'
-          done
-
-          echo
-          echo "===== UPLOAD SPEED ====="
-          dd if=/dev/urandom of=/tmp/upload-test.bin bs=1M count=5 status=none
-          for i in 1 2 3; do
-            result=$(curl -fsS -o /dev/null -w "%{time_total} %{size_upload}" -X POST --data-binary @/tmp/upload-test.bin "$TEST_URL/__up")
-            read -r seconds bytes <<< "$result"
-            awk -v s="$seconds" -v b="$bytes" 'BEGIN {
-              if (s > 0) printf "Upload %d: %.2f Mbps (%.2f MB/s)\n", '"$i"', b * 8 / s / 1000000, b / s / 1000000;
-              else print "Upload '"$i"': measurement unavailable";
-            }'
-          done
-          rm -f /tmp/upload-test.bin
-
-          echo
-          echo "Note: Results measure throughput between this GitHub runner and Cloudflare; they are not a guaranteed line-speed measurement."
+          echo "===== DOWNLOAD SUMMARY ====="
+          echo "Elapsed time: ${elapsed} seconds"
+          echo "wget's progress display above reports the live transfer rate."
+          echo "The file was streamed to /dev/null and was not saved on the runner."
