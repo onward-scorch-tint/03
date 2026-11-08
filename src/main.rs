@@ -654,7 +654,7 @@ async fn main() -> Result<()> {
         // is used for ranges, with no Authorization header sent to that host.
         drop(probe);
         println!("CDN supports byte ranges; starting parallel transfer.");
-        download_parallel_ranges(
+        match download_parallel_ranges(
             &client,
             &final_url,
             None,
@@ -662,6 +662,21 @@ async fn main() -> Result<()> {
             connections,
         )
         .await
+        {
+            Ok(()) => Ok(()),
+            Err(error) => {
+                eprintln!("Parallel transfer failed: {error}");
+                eprintln!("Falling back to a single streaming connection.");
+                download_single_stream(
+                    &client,
+                    None,
+                    &final_url,
+                    None,
+                    asset.size,
+                )
+                .await
+            }
+        }
     } else {
         drop(probe);
         if supports_ranges && is_github_api_url {
