@@ -17,18 +17,22 @@ jobs:
           set -euo pipefail
 
           ISO_URL="https://github.com/xecured/files/releases/download/arch-full/archlinux-2026.06.01-x86_64.iso"
-          echo "===== DOWNLOAD SPEED TEST (WGET) ====="
+          echo "===== DOWNLOAD SPEED TEST (CURL) ====="
           echo "Asset: $ISO_URL"
-          echo "Downloading the complete ISO to /dev/null; progress and transfer rate will be shown below."
+          echo "Following HTTP redirects and streaming the complete ISO to /dev/null."
           echo
 
-          start_time=$(date +%s)
-          wget --progress=bar:force:noscroll --output-document=/dev/null "$ISO_URL"
-          end_time=$(date +%s)
-          elapsed=$((end_time - start_time))
+          # -L follows GitHub release-asset redirects (including the temporary
+          # release-assets URL); --fail makes HTTP 4xx/5xx responses fail the job.
+          curl \
+            --location \
+            --fail \
+            --show-error \
+            --silent \
+            --output /dev/null \
+            --progress-bar \
+            --write-out $'\n===== DOWNLOAD SUMMARY =====\nHTTP status: %{http_code}\nRedirects followed: %{num_redirects}\nDownloaded: %{size_download} bytes\nTotal time: %{time_total} seconds\nAverage speed: %{speed_download} bytes/sec (%{speed_download} B/s)\n' \
+            "$ISO_URL"
 
           echo
-          echo "===== DOWNLOAD SUMMARY ====="
-          echo "Elapsed time: ${elapsed} seconds"
-          echo "wget's progress display above reports the live transfer rate."
           echo "The file was streamed to /dev/null and was not saved on the runner."
