@@ -1,5 +1,5 @@
 use reqwest::blocking::{Client, Response};
-use reqwest::header::{ACCEPT, USER_AGENT};
+use reqwest::header::ACCEPT;
 use serde_json::Value;
 use std::error::Error;
 use std::io::{self, Read, Write};
@@ -14,7 +14,6 @@ fn build_client() -> Result<Client, reqwest::Error> {
     Client::builder()
         .user_agent("release-download-bench/0.1")
         .connect_timeout(Duration::from_secs(30))
-        .timeout(Duration::from_secs(0)) // The stream itself is measured; no total-download timeout.
         .redirect(reqwest::redirect::Policy::limited(20))
         .build()
 }
