@@ -1,0 +1,12 @@
+name: Hello Ubuntu
+
+on:
+  workflow_dispatch:
+
+jobs:
+  hello:
+    name: Say hello
+    runs-on: ubuntu-latest
+    steps:
+      - name: Say hello
+        run: echo "Hello from an Ubuntu VM!"
