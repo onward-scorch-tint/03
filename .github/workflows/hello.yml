@@ -5,8 +5,33 @@ on:
 
 jobs:
   hello:
-    name: Say hello
+    name: Say hello and show system specs
     runs-on: ubuntu-latest
     steps:
       - name: Say hello
         run: echo "Hello from an Ubuntu VM!"
+
+      - name: Show system specifications
+        run: |
+          echo "===== OPERATING SYSTEM ====="
+          cat /etc/os-release
+          echo
+          echo "===== KERNEL ====="
+          uname -a
+          echo
+          echo "===== CPU ====="
+          lscpu
+          echo
+          echo "===== MEMORY ====="
+          free -h
+          echo
+          echo "===== STORAGE ====="
+          df -h
+          echo
+          echo "===== BLOCK DEVICES ====="
+          lsblk
+          echo
+          echo "===== RUNNER RESOURCES ====="
+          echo "Logical CPU cores: $(nproc)"
+          echo "Uptime:"
+          uptime
