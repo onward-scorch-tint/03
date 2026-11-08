@@ -5,33 +5,46 @@ on:
 
 jobs:
   hello:
-    name: Say hello and show system specs
+    name: Say hello and test internet speed
     runs-on: ubuntu-latest
     steps:
       - name: Say hello
         run: echo "Hello from an Ubuntu VM!"
 
-      - name: Show system specifications
+      - name: Test internet speed
+        shell: bash
         run: |
-          echo "===== OPERATING SYSTEM ====="
-          cat /etc/os-release
+          set -euo pipefail
+
+          TEST_URL="https://speed.cloudflare.com"
+          echo "===== INTERNET LATENCY ====="
+          for i in 1 2 3; do
+            curl -fsS -o /dev/null -w "Ping $i: %{time_total} seconds\n" "$TEST_URL/__down?bytes=0"
+          done
+
           echo
-          echo "===== KERNEL ====="
-          uname -a
+          echo "===== DOWNLOAD SPEED ====="
+          for i in 1 2 3; do
+            result=$(curl -fsS -o /dev/null -w "%{time_total} %{size_download}" "$TEST_URL/__down?bytes=10000000")
+            read -r seconds bytes <<< "$result"
+            awk -v s="$seconds" -v b="$bytes" 'BEGIN {
+              if (s > 0) printf "Download %d: %.2f Mbps (%.2f MB/s)\n", '"$i"', b * 8 / s / 1000000, b / s / 1000000;
+              else print "Download '"$i"': measurement unavailable";
+            }'
+          done
+
           echo
-          echo "===== CPU ====="
-          lscpu
+          echo "===== UPLOAD SPEED ====="
+          dd if=/dev/urandom of=/tmp/upload-test.bin bs=1M count=5 status=none
+          for i in 1 2 3; do
+            result=$(curl -fsS -o /dev/null -w "%{time_total} %{size_upload}" -X POST --data-binary @/tmp/upload-test.bin "$TEST_URL/__up")
+            read -r seconds bytes <<< "$result"
+            awk -v s="$seconds" -v b="$bytes" 'BEGIN {
+              if (s > 0) printf "Upload %d: %.2f Mbps (%.2f MB/s)\n", '"$i"', b * 8 / s / 1000000, b / s / 1000000;
+              else print "Upload '"$i"': measurement unavailable";
+            }'
+          done
+          rm -f /tmp/upload-test.bin
+
           echo
-          echo "===== MEMORY ====="
-          free -h
-          echo
-          echo "===== STORAGE ====="
-          df -h
-          echo
-          echo "===== BLOCK DEVICES ====="
-          lsblk
-          echo
-          echo "===== RUNNER RESOURCES ====="
-          echo "Logical CPU cores: $(nproc)"
-          echo "Uptime:"
-          uptime
+          echo "Note: Results measure throughput between this GitHub runner and Cloudflare; they are not a guaranteed line-speed measurement."
