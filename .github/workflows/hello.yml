@@ -11,6 +11,33 @@ jobs:
       - name: Say hello
         run: echo "Hello from an Ubuntu VM!"
 
+      - name: Diagnose GitHub release endpoint
+        shell: bash
+        run: |
+          set -u
+
+          ISO_URL="https://github.com/xecured/files/releases/download/arch-full/archlinux-2026.06.01-x86_64.iso"
+
+          echo "===== RUNNER ====="
+          echo "Runner image: ubuntu-latest"
+          uname -a
+          wget --version | head -n 1
+
+          echo
+          echo "===== DNS RESOLUTION ====="
+          getent ahosts github.com || true
+          getent ahosts release-assets.githubusercontent.com || true
+
+          echo
+          echo "===== RELEASE ENDPOINT HEAD PROBE ====="
+          echo "This HEAD-only probe does not download the ISO."
+          wget \
+            --server-response \
+            --spider \
+            --tries=1 \
+            --timeout=30 \
+            "$ISO_URL" 2>&1 || true
+
       - name: Test internet speed with Arch Linux ISO
         shell: bash
         run: |
