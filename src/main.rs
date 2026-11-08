@@ -567,68 +567,60 @@ fn configured_connections() -> usize {
         .clamp(1, MAX_CONNECTIONS)
 }
 
+const DOWNLOAD_URL: &str = "https://releases.ubuntu.com/26.04.1/ubuntu-26.04.1-desktop-amd64.iso";
+
 #[tokio::main]
 async fn main() -> Result<()> {
-    let token = env::var("GITHUB_TOKEN")
-        .ok()
-        .filter(|value| !value.trim().is_empty());
     let connections = configured_connections();
     let client = build_client()?;
 
     println!("===== RUST DOWNLOAD BENCHMARK =====");
     println!("OS / architecture : {} / {}", env::consts::OS, env::consts::ARCH);
     println!("Rust package      : {}", env!("CARGO_PKG_VERSION"));
-    println!("Asset             : {ASSET_NAME}");
+    println!("Download URL      : {DOWNLOAD_URL}");
     println!("Parallel streams  : {connections}");
-    println!(
-        "GitHub API token  : {}",
-        if token.is_some() { "enabled" } else { "not available" }
-    );
     println!("TLS               : Rustls");
     println!("HTTP              : HTTP/2 enabled; protocol negotiated with server");
     println!("Output            : streamed and discarded (no disk I/O)");
 
     println!();
-    println!("===== RESOLVE RELEASE =====");
-    let release = fetch_release(&client, token.as_deref()).await?;
-    let asset = release
-        .assets
-        .iter()
-        .find(|asset| asset.name == ASSET_NAME)
-        .ok_or_else(|| anyhow!("asset not found in release {}: {ASSET_NAME}", release.tag_name))?;
-
-    if asset.size == 0 {
-        bail!("release asset reports an empty file");
+    println!("===== CHECK DOWNLOAD SIZE =====");
+    let head = client
+        .head(DOWNLOAD_URL)
+        .send()
+        .await
+        .context("checking the Ubuntu ISO download URL")?;
+    if !head.status().is_success() {
+        bail!("HTTP {} returned while checking {DOWNLOAD_URL}", head.status());
     }
-
-    let asset_api_url = format!(
-        "https://api.github.com/repos/xecured/files/releases/assets/{}",
-        asset.id
-    );
-
-    println!("Release tag : {}", release.tag_name);
-    println!("Asset ID    : {}", asset.id);
-    println!("Asset size  : {}", format_bytes(asset.size));
+    let expected_bytes = head
+        .content_length()
+        .ok_or_else(|| anyhow!("server did not provide a Content-Length for the ISO"))?;
+    if expected_bytes == 0 {
+        bail!("server reported an empty download");
+    }
+    println!("File size : {}", format_bytes(expected_bytes));
 
     println!();
-    println!("===== PROBE CDN RANGE SUPPORT =====");
+    println!("===== PROBE BYTE-RANGE SUPPORT =====");
     let probe = send_get(
         &client,
-        &asset_api_url,
-        token.as_deref(),
+        DOWNLOAD_URL,
+        None,
         "application/octet-stream",
         Some((0, 0)),
     )
     .await
-    .context("resolving the release asset download URL")?;
+    .context("probing the Ubuntu ISO download URL")?;
 
     let final_url = probe.url().to_string();
-    let is_github_api_url = final_url.starts_with("https://api.github.com/");
     let range_info = probe
         .headers()
         .get(CONTENT_RANGE)
         .and_then(|value| value.to_str().ok())
         .and_then(parse_content_range);
+    let supports_ranges = probe.status() == StatusCode::PARTIAL_CONTENT
+        && range_info == Some((0, 0, expected_bytes));
 
     if probe.status() == StatusCode::OK {
         println!("Byte ranges are not supported; using a single streaming connection.");
@@ -636,29 +628,20 @@ async fn main() -> Result<()> {
             &client,
             Some(probe),
             &final_url,
-            token.as_deref(),
-            asset.size,
+            None,
+            expected_bytes,
         )
         .await;
     }
 
-    let supports_ranges = probe.status() == StatusCode::PARTIAL_CONTENT
-        && range_info == Some((0, 0, asset.size));
-
-    if supports_ranges
-        && asset.size >= PARALLEL_MIN_SIZE
-        && connections > 1
-        && !is_github_api_url
-    {
-        // The API token was used only for the API request. The signed CDN URL
-        // is used for ranges, with no Authorization header sent to that host.
+    if supports_ranges && expected_bytes >= PARALLEL_MIN_SIZE && connections > 1 {
         drop(probe);
-        println!("CDN supports byte ranges; starting parallel transfer.");
+        println!("Server supports byte ranges; starting parallel transfer.");
         match download_parallel_ranges(
             &client,
             &final_url,
             None,
-            asset.size,
+            expected_bytes,
             connections,
         )
         .await
@@ -672,27 +655,25 @@ async fn main() -> Result<()> {
                     None,
                     &final_url,
                     None,
-                    asset.size,
+                    expected_bytes,
                 )
                 .await
             }
         }
     } else {
         drop(probe);
-        if supports_ranges && is_github_api_url {
-            println!("Asset endpoint did not redirect to a CDN; avoiding parallel API requests.");
-        } else if !supports_ranges {
+        if !supports_ranges {
             println!("Range support was not confirmed; switching to a normal full GET.");
         } else {
-            println!("Asset is small; using one streaming connection.");
+            println!("File is small; using one streaming connection.");
         }
 
         download_single_stream(
             &client,
             None,
             &final_url,
-            token.as_deref(),
-            asset.size,
+            None,
+            expected_bytes,
         )
         .await
     }
