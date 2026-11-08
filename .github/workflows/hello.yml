@@ -1,75 +1,34 @@
-name: Hello Ubuntu
+name: Rust GitHub Release Download Benchmark
 
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  hello:
-    name: Say hello and test internet speed
+  download-benchmark:
+    name: Compile Rust and test download speed
     runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+
     steps:
-      - name: Say hello
-        run: echo "Hello from an Ubuntu VM!"
+      - name: Check out repository
+        uses: actions/checkout@v4
 
-      - name: Resolve release asset through GitHub API
-        id: release
-        shell: bash
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Show runner information
         run: |
-          set -euo pipefail
-
-          API_URL="https://api.github.com/repos/xecured/files/releases/tags/arch-full"
-          ASSET_NAME="archlinux-2026.06.01-x86_64.iso"
-          RELEASE_JSON="$RUNNER_TEMP/release.json"
-
           echo "===== RUNNER ====="
           uname -a
-          wget --version | head -n 1
+          rustc --version
+          cargo --version
 
-          echo
-          echo "===== GITHUB API RELEASE METADATA ====="
-          echo "Fetching public release metadata with Wget (no token required)."
-          wget \
-            --quiet \
-            --header="Accept: application/vnd.github+json" \
-            --header="X-GitHub-Api-Version: 2022-11-28" \
-            --output-document="$RELEASE_JSON" \
-            "$API_URL"
+      - name: Compile Rust downloader
+        run: cargo build --release
 
-          echo "Release tag: $(jq -r '.tag_name' "$RELEASE_JSON")"
-          ASSET_ID="$(jq -er --arg name "$ASSET_NAME" '.assets[] | select(.name == $name) | .id' "$RELEASE_JSON")"
-          echo "Asset: $ASSET_NAME"
-          echo "Asset ID: $ASSET_ID"
-          echo "asset_id=$ASSET_ID" >> "$GITHUB_OUTPUT"
-
-      - name: Test internet speed with Arch Linux ISO via API
-        shell: bash
-        env:
-          ASSET_ID: ${{ steps.release.outputs.asset_id }}
-        run: |
-          set -euo pipefail
-
-          ASSET_URL="https://api.github.com/repos/xecured/files/releases/assets/$ASSET_ID"
-
-          echo "===== DOWNLOAD SPEED TEST (WGET + GITHUB API) ====="
-          echo "Asset ID: $ASSET_ID"
-          echo "Requesting the asset with Accept: application/octet-stream."
-          echo "Wget will follow GitHub's redirect to the release-asset CDN."
-          echo
-
-          wget \
-            --header="Accept: application/octet-stream" \
-            --header="X-GitHub-Api-Version: 2022-11-28" \
-            --max-redirect=20 \
-            --tries=5 \
-            --waitretry=5 \
-            --retry-connrefused \
-            --retry-on-http-error=429,500,502,503,504 \
-            --timeout=30 \
-            --read-timeout=60 \
-            --server-response \
-            --progress=dot:giga \
-            --output-document=/dev/null \
-            "$ASSET_URL"
-
-          echo
-          echo "The file was streamed to /dev/null and was not saved on the runner."
+      - name: Run download benchmark
+        run: ./target/release/release-download-bench
