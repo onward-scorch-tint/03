@@ -1,0 +1,11 @@
+name: Download CachyOS ISO
+
+on:
+  workflow_dispatch:
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download ISO
+        run: wget https://iso.cachyos.org/desktop/260809/cachyos-desktop-linux-260809.iso
