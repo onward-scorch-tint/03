@@ -372,11 +372,13 @@ async fn download_parallel(
             Ok(Ok(bytes)) => completed += bytes,
             Ok(Err(error)) => {
                 tasks.abort_all();
+                while tasks.join_next().await.is_some() {}
                 progress.abort();
                 return Err(error).context("parallel ISO download failed");
             }
             Err(error) => {
                 tasks.abort_all();
+                while tasks.join_next().await.is_some() {}
                 progress.abort();
                 return Err(error).context("parallel download task failed");
             }
