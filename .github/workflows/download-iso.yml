@@ -8,4 +8,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Download ISO
-        run: wget https://iso.cachyos.org/desktop/260809/cachyos-desktop-linux-260809.iso
+        run: wget https://github.com/xecured/files/releases/download/arch-full/archlinux-2026.06.01-x86_64.iso
