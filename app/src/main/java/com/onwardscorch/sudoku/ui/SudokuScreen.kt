@@ -162,7 +162,10 @@ fun SudokuApp() {
                         game = game,
                         onToggleNotes = { updateGame(game.toggleNoteMode()) },
                         onErase = { updateGame(game.eraseSelectedCell()) },
-                        onHint = { updateGame(game.revealHint()) }
+                        onHint = { updateGame(game.revealHint()) },
+                        onUndo = { updateGame(game.undo()) },
+                        onRedo = { updateGame(game.redo()) },
+                        onAutoNotes = { updateGame(game.fillNotes()) }
                     )
                     Text(
                         text = "Pencil marks help you keep track of possibilities. Hints fill one empty square.",
@@ -220,7 +223,10 @@ fun SudokuApp() {
                     game = game,
                     onToggleNotes = { updateGame(game.toggleNoteMode()) },
                     onErase = { updateGame(game.eraseSelectedCell()) },
-                    onHint = { updateGame(game.revealHint()) }
+                    onHint = { updateGame(game.revealHint()) },
+                    onUndo = { updateGame(game.undo()) },
+                    onRedo = { updateGame(game.redo()) },
+                    onAutoNotes = { updateGame(game.fillNotes()) }
                 )
                 Spacer(Modifier.height(22.dp))
                 Footer()
@@ -652,33 +658,64 @@ private fun ActionRow(
     game: SudokuGame,
     onToggleNotes: () -> Unit,
     onErase: () -> Unit,
-    onHint: () -> Unit
+    onHint: () -> Unit,
+    onUndo: () -> Unit,
+    onRedo: () -> Unit,
+    onAutoNotes: () -> Unit
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        ActionPill(
-            label = if (game.noteMode) "PENCIL ON" else "PENCIL",
-            active = game.noteMode,
-            enabled = !game.completed,
-            modifier = Modifier.weight(1f),
-            onClick = onToggleNotes
-        )
-        ActionPill(
-            label = "ERASE",
-            active = false,
-            enabled = game.canEditSelectedCell,
-            modifier = Modifier.weight(1f),
-            onClick = onErase
-        )
-        ActionPill(
-            label = "HINT",
-            active = false,
-            enabled = !game.completed,
-            modifier = Modifier.weight(1f),
-            onClick = onHint
-        )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            ActionPill(
+                label = if (game.noteMode) "PENCIL ON" else "PENCIL",
+                active = game.noteMode,
+                enabled = !game.completed,
+                modifier = Modifier.weight(1f),
+                onClick = onToggleNotes
+            )
+            ActionPill(
+                label = "ERASE",
+                active = false,
+                enabled = game.canEditSelectedCell,
+                modifier = Modifier.weight(1f),
+                onClick = onErase
+            )
+            ActionPill(
+                label = "HINT",
+                active = false,
+                enabled = !game.completed,
+                modifier = Modifier.weight(1f),
+                onClick = onHint
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            ActionPill(
+                label = "UNDO",
+                active = false,
+                enabled = game.canUndo,
+                modifier = Modifier.weight(1f),
+                onClick = onUndo
+            )
+            ActionPill(
+                label = "REDO",
+                active = false,
+                enabled = game.canRedo,
+                modifier = Modifier.weight(1f),
+                onClick = onRedo
+            )
+            ActionPill(
+                label = "AUTO NOTES",
+                active = false,
+                enabled = !game.completed,
+                modifier = Modifier.weight(1f),
+                onClick = onAutoNotes
+            )
+        }
     }
 }
 
