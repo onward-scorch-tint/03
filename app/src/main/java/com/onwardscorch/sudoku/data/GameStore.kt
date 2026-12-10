@@ -52,11 +52,11 @@ class GameStore(context: Context) {
     fun save(game: SudokuGame) {
         val json = JSONObject()
             .put("difficulty", game.difficulty.name)
-            .put("puzzle", game.puzzle.toJsonArray())
-            .put("solution", game.solution.toJsonArray())
-            .put("values", game.values.toJsonArray())
-            .put("fixed", game.fixed.toJsonArray())
-            .put("notes", game.notes.toJsonArray())
+            .put("puzzle", game.puzzle.toIntJsonArray())
+            .put("solution", game.solution.toIntJsonArray())
+            .put("values", game.values.toIntJsonArray())
+            .put("fixed", game.fixed.toBooleanJsonArray())
+            .put("notes", game.notes.toIntJsonArray())
             .put("selectedCell", game.selectedCell)
             .put("noteMode", game.noteMode)
             .put("mistakes", game.mistakes)
@@ -75,10 +75,10 @@ class GameStore(context: Context) {
         return (0 until array.length()).map { array.getBoolean(it) }
     }
 
-    private fun List<Int>.toJsonArray(): JSONArray =
+    private fun List<Int>.toIntJsonArray(): JSONArray =
         JSONArray().also { array -> forEach { array.put(it) } }
 
-    private fun List<Boolean>.toJsonArray(): JSONArray =
+    private fun List<Boolean>.toBooleanJsonArray(): JSONArray =
         JSONArray().also { array -> forEach { array.put(it) } }
 
     private companion object {
