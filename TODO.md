@@ -4,9 +4,10 @@ Project: Still Sudoku — Kotlin Android Sudoku with automated APK releases.
 
 ## Current status
 - Public repository: onward-scorch-tint/03; default branch main.
-- v1.0.0 and v1.1.0 are published.
+- v1.0.0, v1.1.0, and v1.2.0 are published.
+- v1.2.0 release: https://github.com/onward-scorch-tint/03/releases/tag/v1.2.0
 - v1.1.0 release: https://github.com/onward-scorch-tint/03/releases/tag/v1.1.0
-- v1.2.0 code now includes dark mode, deterministic daily puzzles, and personal statistics; validation and publication are pending.
+- v1.2.0 is validated and published with dark mode, deterministic daily puzzles, and personal statistics.
 - Offline puzzle generation, Easy/Medium/Hard, pencil marks, Auto Notes, Undo/Redo, erase, hints, mistake tracking, timer, and local save/restore are implemented.
 
 ## Completed
@@ -24,7 +25,7 @@ Project: Still Sudoku — Kotlin Android Sudoku with automated APK releases.
 - [x] v1.0.0 and v1.1.0 Releases.
 
 ## Remaining
-- [ ] Verify v1.2.0 build, unit tests, APK packaging, and Release.
+- [x] Verify v1.2.0 build, unit tests, APK packaging, and Release (GitHub Actions run #17).
 - [ ] Install and play-test v1.2.0 on a physical Android phone.
 - [ ] Check tablet layout on a physical tablet or emulator.
 - [ ] Perform a focused accessibility pass: contrast, touch targets, TalkBack descriptions, and font scaling.

@@ -27,6 +27,7 @@ Requirements: Android Studio with Android SDK Platform 36 and JDK 17 or later.
 The installable debug APK is in app/build/outputs/apk/debug/app-debug.apk.
 
 ## Releases
+- [Still Sudoku v1.2.0](https://github.com/onward-scorch-tint/03/releases/tag/v1.2.0)
 - [Still Sudoku v1.0.0](https://github.com/onward-scorch-tint/03/releases/tag/v1.0.0)
 - [Still Sudoku v1.1.0](https://github.com/onward-scorch-tint/03/releases/tag/v1.1.0)
 

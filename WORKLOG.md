@@ -1,6 +1,6 @@
 # Work Log
 
-## 2026-12-10 — Still Sudoku v1.2.0 feature upgrade
+## 2026-12-10 — Still Sudoku v1.2.0 feature upgrade and release
 
 ### Baseline and prior release
 - Repository: onward-scorch-tint/03; default branch main.
@@ -19,9 +19,12 @@
 - Updated documentation and incremented Android version to 1.2.0.
 
 ### Validation status
-- v1.2.0 GitHub Actions build/test/release validation pending.
-- Physical phone/tablet testing remains outstanding.
-- APK remains debug-signed for sideloading/testing; Play Store signing is not configured.
+- Initial GitHub Actions run #16 exposed a Kotlin smart-cast error for the delegated Compose state; fixed by capturing `game.dailyDate` in a local immutable value in `SudokuScreen.kt`.
+- GitHub Actions run #17 passed unit tests, Kotlin compilation, debug APK assembly, artifact upload, and release publication.
+- v1.2.0 release: https://github.com/onward-scorch-tint/03/releases/tag/v1.2.0
+- APK: https://github.com/onward-scorch-tint/03/releases/download/v1.2.0/Still-Sudoku-v1.2.0.apk (11,683,190 bytes; SHA-256: ac5813df8c7c2a9c45c2e9e6d6195a3999fb42083381093a6f106abb060ab565).
+- Physical phone/tablet testing and the accessibility pass remain outstanding.
+- APK is debug-signed for sideloading/testing; Play Store signing is not configured.
 
 ## Earlier v1.1.0 changes
 - Refined UI typography and action hierarchy.
