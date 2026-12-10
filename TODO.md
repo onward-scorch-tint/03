@@ -1,34 +1,32 @@
 # TODO
 
-Project: Still Sudoku — a native Kotlin Android game with automated APK releases.
+Project: Still Sudoku — Kotlin Android Sudoku with automated APK releases.
 
 ## Current status
-- Repository is public; default branch is `main`.
-- Kotlin/Jetpack Compose app, puzzle engine, persistence, tests, and release workflow are committed.
-- The app is offline-first and uses local puzzle generation and SharedPreferences persistence.
-- Responsive layouts are implemented for compact phone screens and wide tablet screens.
-- GitHub Actions workflow is active.
-- Android SDK setup and Gradle wrapper verification have passed in CI.
-- The first Gradle build found that Compose 1.12 / Material 3 1.5.0 require compile SDK 37; CI is being adjusted to install that platform from the preview channel.
-- No APK has been verified or published yet.
+- Public repository, default branch main.
+- Kotlin/Jetpack Compose app, Sudoku engine, persistence, tests, and release workflow are committed.
+- Offline puzzle generation, Easy/Medium/Hard, pencil marks, erase, hints, mistakes, timer, and save/restore are implemented.
+- Phone and wide-screen/tablet layouts are implemented.
+- CI SDK setup and wrapper checksum have passed.
+- Latest dependency selection is moving to stable Android API36 with Compose BOM 2026.07.00 because the current December BOM requires compile SDK37, unavailable from the runner's SDK package repository.
 
 ## Completed
-- [x] Create Android project structure and pin Gradle/Android/Kotlin/Compose versions.
-- [x] Implement randomized Sudoku generation with unique-solution checking.
-- [x] Implement game state, difficulty selection, pencil notes, erase, hints, mistakes, and timer.
-- [x] Save and restore the current game locally.
-- [x] Build responsive phone and tablet Compose layouts with a restrained visual theme.
-- [x] Add unit tests for generation, solution uniqueness, invalid grids, givens, mistakes, notes, and hints.
-- [x] Add GitHub Actions workflow for tests, debug APK build, artifacts, and tag-based Release uploads.
-- [x] Add README and release installation/signing notes.
+- [x] Gradle and Android/Kotlin/Compose project setup.
+- [x] Unique-solution Sudoku generator.
+- [x] Game state, pencil notes, erase, hint, mistakes, timer, persistence.
+- [x] Phone and tablet layouts.
+- [x] Core unit tests.
+- [x] CI build/artifact and tag-triggered GitHub Release workflow.
+- [x] README and signing notes.
 
 ## Remaining
-- [ ] Get the Android SDK 37 install and Gradle compile/test workflow passing.
-- [ ] Fix any Kotlin, Compose, or unit-test failures reported by CI.
-- [ ] Verify APK artifact and create the first version tag/release.
-- [ ] Confirm the APK is attached to a published GitHub Release and record its URL here.
+- [ ] Pass dependency resolution, Kotlin compilation, and unit tests with Compose BOM 2026.07.00 and SDK36.
+- [ ] Fix any build/test failures.
+- [ ] Verify APK artifact.
+- [ ] Publish v1.0.0 and verify the APK asset.
+- [ ] Record final workflow and Release links.
 
 ## Notes
-- The first APK is built from the Android debug variant. It is signed for direct sideloading/testing, not Google Play production distribution.
-- For Play Store distribution, configure a private release keystore and GitHub Actions secrets, then add a signed release build.
-- Update this file and append to `WORKLOG.md` at the end of every project session.
+- Initial APK will be debug-signed for sideloading/testing, not Play Store distribution.
+- Play distribution requires a private release keystore and signed build.
+- Append to WORKLOG.md at each session end.
