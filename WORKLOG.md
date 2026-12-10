@@ -1,6 +1,6 @@
 # Work Log
 
-## 2026-12-10 — Initial implementation and CI troubleshooting
+## 2026-12-10 — Initial implementation, CI fixes, and first release
 
 ### Setup
 - Repository: onward-scorch-tint/03; public; default branch main.
@@ -18,20 +18,19 @@
 - Added GitHub Actions for PR/main builds, manual builds, APK artifacts, and v* GitHub Releases.
 - Added README, TODO.md, and this work log.
 
-### CI findings
-- First run failed because Android setup requested obsolete SDK package tools; changed setup to install platform-tools only.
-- SDK36 install worked. December Compose BOM dependencies required compileSdk37, unavailable via runner SDK package repository.
-- Compose BOM 2026.07.00 was not a published coordinate.
-- Compose BOM 2026.06.00 and Activity Compose 1.12.4 resolved successfully with Android SDK36.
-- Kotlin compilation caught a JVM signature clash: extension functions named toJsonArray on List<Int> and List<Boolean> erased to the same signature. Renamed these to toIntJsonArray and toBooleanJsonArray.
+### CI findings and fixes
+- Replaced obsolete Android SDK package tools with platform-tools.
+- Selected Android SDK36 and Compose BOM 2026.06.00 / Activity Compose 1.12.4 after API37 packages were unavailable and a newer BOM required API37.
+- Fixed JVM signature clash in GameStore JSON helpers by renaming toIntJsonArray and toBooleanJsonArray.
 
 ### Verification
-- Wrapper checksum passes.
-- SDK36 and dependency resolution pass.
-- Current build is being rerun after the GameStore helper rename.
-- No APK has yet been confirmed or released. Do not announce release until a tagged workflow succeeds and its Release asset is verified.
+- Successful workflow run: https://github.com/onward-scorch-tint/03/actions/runs/48519313741
+- Gradle reported BUILD SUCCESSFUL in 2m 16s.
+- Unit test task and debug APK assembly both succeeded.
+- APK artifact still-sudoku-apk uploaded; size 11,185,230 bytes; SHA-256 a85fa59ca6fdd7a0e383eeec3151f7a601bdb7f978008f616a162df342fb34dc.
+- Release publish step was skipped on the normal main push, as expected. Added a one-time initial v1.0.0 publishing trigger plus future v* tag release support.
 
 ### Next
-1. Verify Kotlin compilation and unit tests.
-2. Fix remaining compiler/test errors if any.
-3. Confirm APK artifact and publish v1.0.0.
+1. Verify initial v1.0.0 Release and APK asset after the publish workflow completes.
+2. Perform an install/play smoke test on real Android hardware or emulator.
+3. For Play Store distribution, configure a private release signing key and GitHub Actions secrets.
