@@ -3,31 +3,38 @@
 Project: Still Sudoku — Kotlin Android Sudoku with automated APK releases.
 
 ## Current status
-- Public repository, default branch main.
-- Still Sudoku v1.0.0 is published; v1.1.0 upgrade is being prepared.
-- Offline puzzle generation, Easy/Medium/Hard, pencil marks, auto notes, undo/redo, erase, hints, mistake tracking, timer, local persistence, and adaptive phone/tablet layouts are implemented.
-- v1.0.0 release: https://github.com/onward-scorch-tint/03/releases/tag/v1.0.0
+- Public repository: onward-scorch-tint/03; default branch main.
+- v1.0.0 and v1.1.0 are published.
+- v1.1.0 release: https://github.com/onward-scorch-tint/03/releases/tag/v1.1.0
+- v1.2.0 code now includes dark mode, deterministic daily puzzles, and personal statistics; validation and publication are pending.
+- Offline puzzle generation, Easy/Medium/Hard, pencil marks, Auto Notes, Undo/Redo, erase, hints, mistake tracking, timer, and local save/restore are implemented.
 
 ## Completed
 - [x] Kotlin/Jetpack Compose Android app and unique-solution puzzle generator.
-- [x] Game state, pencil notes, erase, hints, mistakes, timer, and SharedPreferences save/restore.
 - [x] Responsive phone and tablet layouts.
-- [x] Core unit tests and GitHub Actions CI/release automation.
-- [x] v1.0.0 release and APK asset.
-- [x] v1.1.0 visual/UX pass: typography hierarchy, clearer game actions, and safer new-game confirmation.
-- [x] v1.1.0 gameplay: undo, redo (100-move session history), and automatic candidate notes.
-- [x] Tests for undo/redo and candidate generation.
+- [x] Offline game persistence and mistake/timer tracking.
+- [x] Refined typography, action hierarchy, and new-game confirmation.
+- [x] Undo and Redo with a 100-move history cap.
+- [x] Automatic candidate notes.
+- [x] Dark and light themes, with locally persisted preference.
+- [x] Deterministic Daily Challenge puzzle based on local calendar date.
+- [x] Personal statistics: completions, daily streaks, and best times by difficulty.
+- [x] Unit tests for puzzle generation, game history, candidate calculation, and statistics.
+- [x] CI build and APK release automation.
+- [x] v1.0.0 and v1.1.0 Releases.
 
 ## Remaining
-- [ ] Verify v1.1.0 CI build and unit tests.
-- [ ] Publish v1.1.0 APK after CI passes.
-- [ ] Install and play-test on a physical Android phone.
+- [ ] Verify v1.2.0 build, unit tests, APK packaging, and Release.
+- [ ] Install and play-test v1.2.0 on a physical Android phone.
 - [ ] Check tablet layout on a physical tablet or emulator.
-- [ ] Consider next improvements: daily challenge, personal statistics/streaks, dark theme, accessibility pass, and sound/haptics preferences.
+- [ ] Perform a focused accessibility pass: contrast, touch targets, TalkBack descriptions, and font scaling.
+- [ ] Consider optional haptics/sound settings.
 - [ ] For Play Store distribution, configure a private release keystore and signed release build.
 
 ## Notes
 - APKs are debug-signed for direct sideloading/testing, not Play Store production distribution.
-- Undo/redo history is in-memory for the active session; the current puzzle and board state persist across restarts.
+- Undo/Redo history is in-memory for the active session; the current puzzle and board state persist across restarts.
+- Daily challenges use the Android device's local date and a deterministic seed; the same date and app version produce the same puzzle.
+- Daily streaks remain active on the completion date and the following calendar day; a missed full day breaks the streak.
 - No physical-device install test has been performed.
 - Append to WORKLOG.md at each session end.

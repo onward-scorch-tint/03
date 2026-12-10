@@ -23,6 +23,15 @@ class SudokuEngineTest {
     }
 
     @Test
+    fun fixedSeedAlwaysProducesTheSameDailyPuzzle() {
+        val first = SudokuEngine.generatePuzzle(Difficulty.MEDIUM, seed = 20261210L)
+        val second = SudokuEngine.generatePuzzle(Difficulty.MEDIUM, seed = 20261210L)
+
+        assertEquals(first.cells, second.cells)
+        assertEquals(first.solution, second.solution)
+    }
+
+    @Test
     fun inconsistentGridHasNoSolutions() {
         val puzzle = SudokuEngine.generatePuzzle(Difficulty.EASY, seed = 42L)
         val invalid = puzzle.cells.toMutableList()

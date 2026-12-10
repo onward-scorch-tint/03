@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.onwardscorch.sudoku.core.Difficulty
+import com.onwardscorch.sudoku.core.PlayerStats
 import com.onwardscorch.sudoku.core.SudokuEngine
 import com.onwardscorch.sudoku.core.SudokuGame
 import com.onwardscorch.sudoku.data.GameStore
@@ -39,9 +40,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
 
 @Composable
-fun SudokuApp() {
+fun SudokuApp(
+    isDarkTheme: Boolean,
+    onToggleTheme: () -> Unit
+) {
     val context = LocalContext.current
     val store = remember(context) { GameStore(context) }
     var game by remember(store) {
@@ -58,12 +63,19 @@ fun SudokuApp() {
     var showVictory by remember { mutableStateOf(game.completed) }
     var showNewGameConfirmation by remember { mutableStateOf(false) }
     var pendingDifficulty by remember { mutableStateOf(game.difficulty) }
+    var pendingDailyChallenge by remember { mutableStateOf(false) }
+    var showStats by remember { mutableStateOf(false) }
+    var playerStats by remember(store) { mutableStateOf(store.loadPlayerStats()) }
     val scope = rememberCoroutineScope()
 
     val updateGame: (SudokuGame) -> Unit = { next ->
+        val wasCompleted = game.completed
         game = next
         store.save(next)
-        if (next.completed) showVictory = true
+        if (!wasCompleted && next.completed) {
+            playerStats = store.recordCompletion(next)
+            showVictory = true
+        }
     }
 
     val startNewGame: (Difficulty) -> Unit = { difficulty ->
@@ -76,6 +88,39 @@ fun SudokuApp() {
                         SudokuEngine.generatePuzzle(difficulty)
                     }
                     updateGame(SudokuGame.fromPuzzle(difficulty, puzzle))
+                    showVictory = false
+                } catch (_: Exception) {
+                    generationFailed = true
+                } finally {
+                    isGenerating = false
+                }
+            }
+        }
+    }
+
+
+    val startDailyChallenge: () -> Unit = {
+        if (!isGenerating) {
+            isGenerating = true
+            generationFailed = false
+            scope.launch {
+                try {
+                    val date = LocalDate.now()
+                    val difficulty = Difficulty.entries[
+                        (date.toEpochDay() % Difficulty.entries.size).toInt()
+                    ]
+                    val seed = date.toEpochDay() * 1_000_003L +
+                        difficulty.ordinal.toLong() + 0x51A7L
+                    val puzzle = withContext(Dispatchers.Default) {
+                        SudokuEngine.generatePuzzle(difficulty, seed = seed)
+                    }
+                    updateGame(
+                        SudokuGame.fromPuzzle(
+                            difficulty = difficulty,
+                            puzzle = puzzle,
+                            dailyDate = date.toString()
+                        )
+                    )
                     showVictory = false
                 } catch (_: Exception) {
                     generationFailed = true
@@ -126,10 +171,17 @@ fun SudokuApp() {
                 ) {
                     Header(
                         isGenerating = isGenerating,
+                        isDarkTheme = isDarkTheme,
+                        onToggleTheme = onToggleTheme,
+                        onDailyChallenge = {
+                            pendingDailyChallenge = true
+                            showNewGameConfirmation = true
+                        },
                         onNewGame = {
-                        pendingDifficulty = game.difficulty
-                        showNewGameConfirmation = true
-                    },
+                            pendingDailyChallenge = false
+                            pendingDifficulty = game.difficulty
+                            showNewGameConfirmation = true
+                        },
                         modifier = Modifier.fillMaxWidth()
                     )
                     if (generationFailed) GenerationError()
@@ -152,10 +204,12 @@ fun SudokuApp() {
                     StatsRow(
                         game = game,
                         onDifficultySelected = {
+                            pendingDailyChallenge = false
                             pendingDifficulty = it
                             showNewGameConfirmation = true
                         }
                     )
+                    if (game.dailyDate != null) DailyBadge(date = game.dailyDate)
                     SectionLabel("MAKE YOUR NEXT MOVE")
                     NumberPad(game = game, onNumber = { updateGame(game.enterNumber(it)) })
                     ActionRow(
@@ -173,7 +227,7 @@ fun SudokuApp() {
                         fontSize = 12.sp,
                         lineHeight = 19.sp
                     )
-                    Footer()
+                    Footer(onStats = { showStats = true })
                 }
             }
         } else {
@@ -187,10 +241,17 @@ fun SudokuApp() {
             ) {
                 Header(
                     isGenerating = isGenerating,
+                    isDarkTheme = isDarkTheme,
+                    onToggleTheme = onToggleTheme,
+                    onDailyChallenge = {
+                        pendingDailyChallenge = true
+                        showNewGameConfirmation = true
+                    },
                     onNewGame = {
-                    pendingDifficulty = game.difficulty
-                    showNewGameConfirmation = true
-                },
+                        pendingDailyChallenge = false
+                        pendingDifficulty = game.difficulty
+                        showNewGameConfirmation = true
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (generationFailed) {
@@ -201,10 +262,12 @@ fun SudokuApp() {
                 StatsRow(
                     game = game,
                     onDifficultySelected = {
+                        pendingDailyChallenge = false
                         pendingDifficulty = it
                         showNewGameConfirmation = true
                     }
                 )
+                if (game.dailyDate != null) DailyBadge(date = game.dailyDate)
                 Spacer(Modifier.height(18.dp))
                 SudokuBoard(
                     game = game,
@@ -229,7 +292,7 @@ fun SudokuApp() {
                     onAutoNotes = { updateGame(game.fillNotes()) }
                 )
                 Spacer(Modifier.height(22.dp))
-                Footer()
+                Footer(onStats = { showStats = true })
             }
         }
 
@@ -239,7 +302,7 @@ fun SudokuApp() {
                 containerColor = SudokuColors.paper,
                 title = {
                     Text(
-                        text = "Start a fresh puzzle?",
+                        text = if (pendingDailyChallenge) "Today's daily challenge?" else "Start a fresh puzzle?",
                         color = SudokuColors.ink,
                         fontFamily = FontFamily.Serif,
                         fontSize = 24.sp
@@ -255,9 +318,13 @@ fun SudokuApp() {
                 confirmButton = {
                     TextButton(onClick = {
                         showNewGameConfirmation = false
-                        startNewGame(pendingDifficulty)
+                        if (pendingDailyChallenge) {
+                            startDailyChallenge()
+                        } else {
+                            startNewGame(pendingDifficulty)
+                        }
                     }) {
-                        Text("NEW GAME", color = SudokuColors.accent)
+                        Text(if (pendingDailyChallenge) "PLAY DAILY" else "NEW GAME", color = SudokuColors.accent)
                     }
                 },
                 dismissButton = {
@@ -265,6 +332,13 @@ fun SudokuApp() {
                         Text("KEEP PLAYING", color = SudokuColors.muted)
                     }
                 }
+            )
+        }
+
+        if (showStats) {
+            StatsDialog(
+                stats = playerStats,
+                onDismiss = { showStats = false }
             )
         }
 
@@ -311,6 +385,9 @@ fun SudokuApp() {
 @Composable
 private fun Header(
     isGenerating: Boolean,
+    isDarkTheme: Boolean,
+    onToggleTheme: () -> Unit,
+    onDailyChallenge: () -> Unit,
     onNewGame: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -335,27 +412,90 @@ private fun Header(
                 letterSpacing = 1.5.sp
             )
         }
-        Surface(
-            modifier = Modifier
-                .height(44.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .clickable(enabled = !isGenerating, onClick = onNewGame),
-            color = SudokuColors.accent,
-            shape = RoundedCornerShape(14.dp)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                contentAlignment = Alignment.Center
+            Surface(
+                modifier = Modifier
+                    .height(42.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(enabled = !isGenerating, onClick = onDailyChallenge),
+                color = SudokuColors.accentSoft,
+                shape = RoundedCornerShape(12.dp)
             ) {
-                Text(
-                    text = if (isGenerating) "CREATING…" else "NEW PUZZLE",
-                    color = Color.White,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 1.sp
-                )
+                Box(
+                    modifier = Modifier.padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "DAILY",
+                        color = SudokuColors.accent,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.7.sp
+                    )
+                }
+            }
+            Surface(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(onClick = onToggleTheme)
+                    .semantics {
+                        contentDescription = if (isDarkTheme) "Switch to light theme" else "Switch to dark theme"
+                    },
+                color = SudokuColors.paper,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, SudokuColors.border)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = if (isDarkTheme) "☀" else "☾",
+                        color = SudokuColors.accent,
+                        fontSize = 19.sp
+                    )
+                }
+            }
+            Surface(
+                modifier = Modifier
+                    .height(42.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(enabled = !isGenerating, onClick = onNewGame),
+                color = SudokuColors.accent,
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = if (isGenerating) "CREATING…" else "NEW",
+                        color = if (isDarkTheme) Color(0xFF152118) else Color.White,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.8.sp
+                    )
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun DailyBadge(date: String) {
+    Surface(
+        color = SudokuColors.accentSoft,
+        shape = RoundedCornerShape(10.dp)
+    ) {
+        Text(
+            text = "DAILY CHALLENGE  ·  $date",
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            color = SudokuColors.accent,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.8.sp
+        )
     }
 }
 
@@ -558,13 +698,16 @@ private fun SudokuBoard(
             }
         }
 
+        val regularGridColor = SudokuColors.grid
+        val strongGridColor = SudokuColors.gridStrong
+        val selectedBorderColor = SudokuColors.accent
         Canvas(Modifier.fillMaxSize()) {
             val cell = size.width / 9f
             for (line in 0..9) {
                 val position = line * cell
                 val strong = line % 3 == 0
                 val stroke = if (strong) 2.dp.toPx() else 0.7.dp.toPx()
-                val color = if (strong) SudokuColors.gridStrong else SudokuColors.grid
+                val color = if (strong) strongGridColor else regularGridColor
                 drawLine(color, Offset(position, 0f), Offset(position, size.height), stroke)
                 drawLine(color, Offset(0f, position), Offset(size.width, position), stroke)
             }
@@ -572,7 +715,7 @@ private fun SudokuBoard(
             val selectedX = (game.selectedCell % 9) * cell
             val selectedY = (game.selectedCell / 9) * cell
             drawRect(
-                color = SudokuColors.accent,
+                color = selectedBorderColor,
                 topLeft = Offset(selectedX, selectedY),
                 size = Size(cell, cell),
                 style = Stroke(width = 2.dp.toPx())
@@ -630,7 +773,7 @@ private fun NumberPad(game: SudokuGame, onNumber: (Int) -> Unit) {
                     .weight(1f)
                     .height(58.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(if (enabled) SudokuColors.paper else Color(0xFFF0F0EB))
+                    .background(if (enabled) SudokuColors.paper else SudokuColors.related)
                     .border(1.dp, SudokuColors.border, RoundedCornerShape(10.dp))
                     .clickable(enabled = enabled) { onNumber(number) },
                 contentAlignment = Alignment.Center
@@ -779,13 +922,78 @@ private fun GenerationError() {
 }
 
 @Composable
-private fun Footer() {
+private fun Footer(onStats: () -> Unit) {
     Text(
-        text = "A QUIETER WAY TO PLAY",
+        text = "PERSONAL STATS  ·  A QUIETER WAY TO PLAY",
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onStats)
+            .padding(horizontal = 8.dp, vertical = 6.dp),
         color = SudokuColors.muted,
         fontSize = 9.sp,
-        letterSpacing = 2.sp
+        letterSpacing = 1.2.sp
     )
+}
+
+@Composable
+private fun StatsDialog(
+    stats: PlayerStats,
+    onDismiss: () -> Unit
+) {
+    val bestTimes = Difficulty.entries.joinToString("\n") { difficulty ->
+        val time = stats.bestTimes[difficulty]
+        "${difficulty.label}: ${time?.let(::formatTime) ?: "—"}"
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = SudokuColors.paper,
+        title = {
+            Text(
+                text = "Your progress",
+                color = SudokuColors.ink,
+                fontFamily = FontFamily.Serif,
+                fontSize = 25.sp
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                StatLine("Puzzles completed", stats.puzzlesCompleted.toString())
+                StatLine("Daily challenges", stats.dailyChallengesCompleted.toString())
+                StatLine("Current daily streak", "${stats.currentStreakOn()} days")
+                StatLine("Longest daily streak", "${stats.bestDailyStreak} days")
+                Text(
+                    text = "PERSONAL BESTS",
+                    color = SudokuColors.muted,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.5.sp
+                )
+                Text(
+                    text = bestTimes,
+                    color = SudokuColors.ink,
+                    fontSize = 14.sp,
+                    lineHeight = 22.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("DONE", color = SudokuColors.accent)
+            }
+        }
+    )
+}
+
+@Composable
+private fun StatLine(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(text = label, color = SudokuColors.muted, fontSize = 13.sp)
+        Text(text = value, color = SudokuColors.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    }
 }
 
 private fun formatTime(seconds: Long): String {

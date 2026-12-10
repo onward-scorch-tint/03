@@ -18,6 +18,7 @@ data class SudokuGame(
     val mistakes: Int = 0,
     val elapsedSeconds: Long = 0L,
     val completed: Boolean = false,
+    val dailyDate: String? = null,
     val undoStack: List<GameSnapshot> = emptyList(),
     val redoStack: List<GameSnapshot> = emptyList()
 ) {
@@ -168,7 +169,11 @@ data class SudokuGame(
     }
 
     companion object {
-        fun fromPuzzle(difficulty: Difficulty, puzzle: SudokuPuzzle): SudokuGame {
+        fun fromPuzzle(
+            difficulty: Difficulty,
+            puzzle: SudokuPuzzle,
+            dailyDate: String? = null
+        ): SudokuGame {
             val fixedCells = puzzle.cells.map { it != 0 }
             val firstEmpty = puzzle.cells.indexOfFirst { it == 0 }.let { if (it < 0) 0 else it }
             return SudokuGame(
@@ -179,7 +184,8 @@ data class SudokuGame(
                 fixed = fixedCells,
                 notes = List(81) { 0 },
                 selectedCell = firstEmpty,
-                completed = puzzle.cells == puzzle.solution
+                completed = puzzle.cells == puzzle.solution,
+                dailyDate = dailyDate
             )
         }
     }

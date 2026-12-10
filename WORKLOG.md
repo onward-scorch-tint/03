@@ -1,26 +1,30 @@
 # Work Log
 
-## 2026-12-10 — Still Sudoku v1.1.0 upgrade
+## 2026-12-10 — Still Sudoku v1.2.0 feature upgrade
 
-### Starting point
+### Baseline and prior release
 - Repository: onward-scorch-tint/03; default branch main.
-- v1.0.0 release was published and its APK verified.
-- Existing UI used an ivory/sage palette, serif display title, responsive Compose layout, and offline gameplay.
+- v1.0.0 published.
+- v1.1.0 published: https://github.com/onward-scorch-tint/03/releases/tag/v1.1.0
+- v1.1.0 workflow passed Kotlin compilation, unit tests, and APK assembly after fixing version parsing in the release script.
+- v1.1.0 APK: https://github.com/onward-scorch-tint/03/releases/download/v1.1.0/Still-Sudoku-v1.1.0.apk
 
-### v1.1.0 changes
-- Improved action hierarchy and typography: clearer display/body contrast, consistent compact labels, and tabular monospace timer.
-- Added a confirmation step before starting a fresh puzzle or changing difficulty, reducing accidental loss of progress.
-- Added undo and redo with a 100-move history cap. History covers entries, erasures, hints, and pencil-mark edits; it is scoped to the active app session.
-- Added Auto Notes, which calculates candidates from the current row, column, and 3x3 box.
-- Added unit tests for undo/redo, redo invalidation after a new move, and candidate validity.
-- Incremented Android version to 1.1.0.
-- Updated README and CI release workflow to support a version marker in a main-branch commit as well as normal v* tags.
+### v1.2.0 implementation
+- Added a design-token palette with light and dark modes. The selected theme is saved locally and status/navigation bar icon contrast follows the selected palette.
+- Added a deterministic daily puzzle. Difficulty rotates through Easy, Medium, and Hard by local calendar day; the seed is derived from the date and difficulty so users on the same app version get the same puzzle for the date.
+- Added daily-date metadata to the saved game so an in-progress daily challenge can be restored.
+- Added locally persisted player statistics: completed puzzles, daily challenges, current/best daily streaks, and best completion times by difficulty.
+- Added duplicate-completion protection based on a stable puzzle key.
+- Added tests for repeatable seeded puzzle generation, best-time aggregation, daily streak continuation/reset, and streak expiry.
+- Updated documentation and incremented Android version to 1.2.0.
 
 ### Validation status
-- Pending GitHub Actions run for Kotlin compilation, unit tests, and APK assembly.
-- Pending publication of v1.1.0 release APK after CI succeeds.
+- v1.2.0 GitHub Actions build/test/release validation pending.
 - Physical phone/tablet testing remains outstanding.
+- APK remains debug-signed for sideloading/testing; Play Store signing is not configured.
 
-### Existing release reference
-- v1.0.0: https://github.com/onward-scorch-tint/03/releases/tag/v1.0.0
-- v1.0.0 APK is debug-signed and intended for sideloading/testing, not Google Play production distribution.
+## Earlier v1.1.0 changes
+- Refined UI typography and action hierarchy.
+- Added confirmation before replacing an unfinished puzzle.
+- Added Undo/Redo capped at 100 session moves and automatic candidate notes.
+- Added tests for history and candidate calculation.
