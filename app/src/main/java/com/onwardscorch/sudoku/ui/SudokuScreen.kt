@@ -149,6 +149,7 @@ fun SudokuApp(
             .systemBarsPadding()
     ) {
         val wideLayout = maxWidth >= 760.dp && maxHeight >= 560.dp
+        val dailyDate = game.dailyDate
 
         if (wideLayout) {
             val boardSize = minOf(
@@ -209,7 +210,7 @@ fun SudokuApp(
                             showNewGameConfirmation = true
                         }
                     )
-                    if (game.dailyDate != null) DailyBadge(date = game.dailyDate)
+                    if (dailyDate != null) DailyBadge(date = dailyDate)
                     SectionLabel("MAKE YOUR NEXT MOVE")
                     NumberPad(game = game, onNumber = { updateGame(game.enterNumber(it)) })
                     ActionRow(
@@ -267,7 +268,7 @@ fun SudokuApp(
                         showNewGameConfirmation = true
                     }
                 )
-                if (game.dailyDate != null) DailyBadge(date = game.dailyDate)
+                if (dailyDate != null) DailyBadge(date = dailyDate)
                 Spacer(Modifier.height(18.dp))
                 SudokuBoard(
                     game = game,
