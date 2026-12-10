@@ -56,6 +56,8 @@ fun SudokuApp() {
     var isGenerating by remember { mutableStateOf(false) }
     var generationFailed by remember { mutableStateOf(false) }
     var showVictory by remember { mutableStateOf(game.completed) }
+    var showNewGameConfirmation by remember { mutableStateOf(false) }
+    var pendingDifficulty by remember { mutableStateOf(game.difficulty) }
     val scope = rememberCoroutineScope()
 
     val updateGame: (SudokuGame) -> Unit = { next ->
@@ -124,7 +126,10 @@ fun SudokuApp() {
                 ) {
                     Header(
                         isGenerating = isGenerating,
-                        onNewGame = { startNewGame(game.difficulty) },
+                        onNewGame = {
+                        pendingDifficulty = game.difficulty
+                        showNewGameConfirmation = true
+                    },
                         modifier = Modifier.fillMaxWidth()
                     )
                     if (generationFailed) GenerationError()
@@ -144,7 +149,13 @@ fun SudokuApp() {
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
-                    StatsRow(game = game, onDifficultySelected = startNewGame)
+                    StatsRow(
+                        game = game,
+                        onDifficultySelected = {
+                            pendingDifficulty = it
+                            showNewGameConfirmation = true
+                        }
+                    )
                     SectionLabel("MAKE YOUR NEXT MOVE")
                     NumberPad(game = game, onNumber = { updateGame(game.enterNumber(it)) })
                     ActionRow(
@@ -173,7 +184,10 @@ fun SudokuApp() {
             ) {
                 Header(
                     isGenerating = isGenerating,
-                    onNewGame = { startNewGame(game.difficulty) },
+                    onNewGame = {
+                    pendingDifficulty = game.difficulty
+                    showNewGameConfirmation = true
+                },
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (generationFailed) {
@@ -181,7 +195,13 @@ fun SudokuApp() {
                     GenerationError()
                 }
                 Spacer(Modifier.height(18.dp))
-                StatsRow(game = game, onDifficultySelected = startNewGame)
+                StatsRow(
+                    game = game,
+                    onDifficultySelected = {
+                        pendingDifficulty = it
+                        showNewGameConfirmation = true
+                    }
+                )
                 Spacer(Modifier.height(18.dp))
                 SudokuBoard(
                     game = game,
@@ -205,6 +225,41 @@ fun SudokuApp() {
                 Spacer(Modifier.height(22.dp))
                 Footer()
             }
+        }
+
+        if (showNewGameConfirmation) {
+            AlertDialog(
+                onDismissRequest = { showNewGameConfirmation = false },
+                containerColor = SudokuColors.paper,
+                title = {
+                    Text(
+                        text = "Start a fresh puzzle?",
+                        color = SudokuColors.ink,
+                        fontFamily = FontFamily.Serif,
+                        fontSize = 24.sp
+                    )
+                },
+                text = {
+                    Text(
+                        text = "Your current progress will be replaced. This cannot be undone.",
+                        color = SudokuColors.muted,
+                        lineHeight = 22.sp
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showNewGameConfirmation = false
+                        startNewGame(pendingDifficulty)
+                    }) {
+                        Text("NEW GAME", color = SudokuColors.accent)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showNewGameConfirmation = false }) {
+                        Text("KEEP PLAYING", color = SudokuColors.muted)
+                    }
+                }
+            )
         }
 
         if (showVictory) {
@@ -407,7 +462,8 @@ private fun StatPill(
                 text = value,
                 color = SudokuColors.ink,
                 fontSize = 17.sp,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Medium,
+                fontFamily = if (label == "TIME") FontFamily.Monospace else FontFamily.SansSerif
             )
         }
     }

@@ -1,34 +1,26 @@
 # Work Log
 
-## 2026-12-10 — Still Sudoku v1.0.0 published
+## 2026-12-10 — Still Sudoku v1.1.0 upgrade
 
-### Setup
-- Repository: onward-scorch-tint/03; public; default branch main.
-- App: Still Sudoku; package com.onwardscorch.sudoku.
-- Gradle 9.6.0; AGP 9.4.1; Kotlin Compose plugin 2.5.0; JDK17; minSdk26; compile/target SDK36.
+### Starting point
+- Repository: onward-scorch-tint/03; default branch main.
+- v1.0.0 release was published and its APK verified.
+- Existing UI used an ivory/sage palette, serif display title, responsive Compose layout, and offline gameplay.
 
-### Application
-- Added randomized Sudoku generation, backtracking solution counting, and uniqueness checking.
-- Added Easy/Medium/Hard difficulty.
-- Added number entry, pencil notes, erase, hints, mistake tracking, elapsed time, and SharedPreferences save/restore.
-- Added ivory/sage theme, adaptive launcher icon, responsive phone layout, and wide tablet layout.
-- Added unit tests for generation, uniqueness, invalid grids, givens, mistakes, notes, and hints.
+### v1.1.0 changes
+- Improved action hierarchy and typography: clearer display/body contrast, consistent compact labels, and tabular monospace timer.
+- Added a confirmation step before starting a fresh puzzle or changing difficulty, reducing accidental loss of progress.
+- Added undo and redo with a 100-move history cap. History covers entries, erasures, hints, and pencil-mark edits; it is scoped to the active app session.
+- Added Auto Notes, which calculates candidates from the current row, column, and 3x3 box.
+- Added unit tests for undo/redo, redo invalidation after a new move, and candidate validity.
+- Incremented Android version to 1.1.0.
+- Updated README and CI release workflow to support a version marker in a main-branch commit as well as normal v* tags.
 
-### CI findings and fixes
-- Replaced obsolete Android SDK package tools with platform-tools.
-- Selected Android SDK36 and Compose BOM 2026.06.00 / Activity Compose 1.12.4 after API37 packages were unavailable and a newer BOM required API37.
-- Fixed JVM signature clash in GameStore JSON helpers by renaming toIntJsonArray and toBooleanJsonArray.
+### Validation status
+- Pending GitHub Actions run for Kotlin compilation, unit tests, and APK assembly.
+- Pending publication of v1.1.0 release APK after CI succeeds.
+- Physical phone/tablet testing remains outstanding.
 
-### Verification and release
-- Build/test workflow: https://github.com/onward-scorch-tint/03/actions/runs/48519313741 — passed.
-- Release workflow: https://github.com/onward-scorch-tint/03/actions/runs/48520133747 — passed.
-- Gradle test task, Kotlin compilation, and debug APK assembly succeeded.
-- GitHub Release v1.0.0: https://github.com/onward-scorch-tint/03/releases/tag/v1.0.0
-- Published asset: Still-Sudoku-v1.0.0.apk; 11,650,422 bytes.
-- Workflow artifact still-sudoku-apk also uploaded.
-- APK is debug-signed for sideloading/testing, not Google Play production distribution.
-
-### Remaining validation
-1. Install and play-test on a physical Android phone.
-2. Check the responsive layout on a tablet or tablet emulator.
-3. If targeting Google Play, configure a private release keystore and signed release build.
+### Existing release reference
+- v1.0.0: https://github.com/onward-scorch-tint/03/releases/tag/v1.0.0
+- v1.0.0 APK is debug-signed and intended for sideloading/testing, not Google Play production distribution.

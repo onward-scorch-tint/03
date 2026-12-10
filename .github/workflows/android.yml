@@ -38,11 +38,14 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then
             VERSION="$GITHUB_REF_NAME"
           else
-            VERSION="v1.0.0"
+            MESSAGE="$(jq -r '.head_commit.message // ""' "$GITHUB_EVENT_PATH")"
+            VERSION="$(printf '%s' "$MESSAGE" | grep -oE '\[publish-v[0-9]+\.[0-9]+\.[0-9]+\]' | head -n1 | tr -d '[]' | sed 's/^publish-//')"
+            if [[ -z "$VERSION" ]]; then VERSION="build-$(echo "$GITHUB_SHA" | cut -c1-7)"; fi
           fi
-          APK_NAME="Still-Sudoku-${VERSION}.apk"
+          APK_NAME="Still-Sudoku-$VERSION.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "$APK_NAME"
           echo "APK_NAME=$APK_NAME" >> "$GITHUB_ENV"
+          echo "RELEASE_VERSION=$VERSION" >> "$GITHUB_ENV"
       - name: Upload APK as workflow artifact
         uses: actions/upload-artifact@v7.0.2
         with:
@@ -51,12 +54,12 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Publish APK to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-v1.0.0]'))
+        if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-v'))
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v1.0.0' }}
+          tag_name: ${{ env.RELEASE_VERSION }}
           target_commitish: ${{ github.sha }}
-          name: Still Sudoku ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v1.0.0' }}
+          name: Still Sudoku ${{ env.RELEASE_VERSION }}
           files: ${{ env.APK_NAME }}
           generate_release_notes: true
           make_latest: true
