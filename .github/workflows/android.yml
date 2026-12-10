@@ -39,7 +39,7 @@ jobs:
             VERSION="$GITHUB_REF_NAME"
           else
             MESSAGE="$(jq -r '.head_commit.message // ""' "$GITHUB_EVENT_PATH")"
-            VERSION="$(printf '%s' "$MESSAGE" | grep -oE '\[publish-v[0-9]+\.[0-9]+\.[0-9]+\]' | head -n1 | tr -d '[]' | sed 's/^publish-//')"
+            VERSION="$(printf '%s' "$MESSAGE" | grep -oE '\[publish-v[0-9]+\.[0-9]+\.[0-9]+\]' | head -n1 | tr -d '[]' | sed 's/^publish-//' || true)"
             if [[ -z "$VERSION" ]]; then VERSION="build-$(echo "$GITHUB_SHA" | cut -c1-7)"; fi
           fi
           APK_NAME="Still-Sudoku-$VERSION.apk"
