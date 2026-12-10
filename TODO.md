@@ -4,11 +4,13 @@ Project: Still Sudoku — a native Kotlin Android game with automated APK releas
 
 ## Current status
 - Repository is public; default branch is `main`.
-- Initial Kotlin/Jetpack Compose implementation has been added.
+- Kotlin/Jetpack Compose app, puzzle engine, persistence, tests, and release workflow are committed.
 - The app is offline-first and uses local puzzle generation and SharedPreferences persistence.
 - Responsive layouts are implemented for compact phone screens and wide tablet screens.
-- GitHub Actions workflow is configured for tests, APK builds, artifacts, and tag-triggered GitHub Releases.
-- CI has not yet completed successfully; the workflow and app still require a real build verification.
+- GitHub Actions workflow is active.
+- Android SDK setup and Gradle wrapper verification have passed in CI.
+- The first Gradle build found that Compose 1.12 / Material 3 1.5.0 require compile SDK 37; CI is being adjusted to install that platform from the preview channel.
+- No APK has been verified or published yet.
 
 ## Completed
 - [x] Create Android project structure and pin Gradle/Android/Kotlin/Compose versions.
@@ -21,9 +23,10 @@ Project: Still Sudoku — a native Kotlin Android game with automated APK releas
 - [x] Add README and release installation/signing notes.
 
 ## Remaining
-- [ ] Run GitHub Actions and fix all build/test/workflow failures.
-- [ ] Inspect the produced APK and verify it is attached to a published GitHub Release.
-- [ ] Record the final release URL and APK details here.
+- [ ] Get the Android SDK 37 install and Gradle compile/test workflow passing.
+- [ ] Fix any Kotlin, Compose, or unit-test failures reported by CI.
+- [ ] Verify APK artifact and create the first version tag/release.
+- [ ] Confirm the APK is attached to a published GitHub Release and record its URL here.
 
 ## Notes
 - The first APK is built from the Android debug variant. It is signed for direct sideloading/testing, not Google Play production distribution.

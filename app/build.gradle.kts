@@ -4,7 +4,7 @@ plugins {
 }
 android {
     namespace = "com.onwardscorch.sudoku"
-    compileSdk = 36
+    compileSdk = 37
     defaultConfig {
         applicationId = "com.onwardscorch.sudoku"
         minSdk = 26

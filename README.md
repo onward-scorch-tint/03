@@ -15,7 +15,7 @@ Puzzles are generated on-device and checked to have a unique solution. The game 
 
 ## Build locally
 
-Requirements: Android Studio with Android SDK Platform 36 and JDK 17 or later.
+Requirements: Android Studio with Android SDK Platform 37 and JDK 17 or later.
 
 ```bash
 ./gradlew testDebugUnitTest
