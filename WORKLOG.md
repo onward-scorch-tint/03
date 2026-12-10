@@ -10,7 +10,7 @@
 ### Application
 - Added randomized Sudoku generation, backtracking solution counting, and uniqueness checking.
 - Added Easy/Medium/Hard difficulty.
-- Added number entry, pencil notes, erase, hints, mistakes, timer, and SharedPreferences save/restore.
+- Added number entry, pencil notes, erase, hints, mistake tracking, elapsed time, and SharedPreferences save/restore.
 - Added ivory/sage theme, adaptive launcher icon, responsive phone layout, and wide tablet layout.
 - Added unit tests for generation, uniqueness, invalid grids, givens, mistakes, notes, and hints.
 
@@ -20,9 +20,9 @@
 
 ### CI findings
 - First run failed because the Android setup action requested obsolete SDK package tools; changed setup to install platform-tools only.
-- SDK36 install worked. The December Compose BOM then failed AAR metadata because Compose 1.13.1 / Material3 1.5.0 require compileSdk37.
-- SDK37 could not be found by sdkmanager, including preview channel 3.
-- Compatibility attempt: Android API36 with Compose BOM 2026.07.00 and Activity Compose 1.12.4.
+- SDK36 install worked. December Compose BOM dependencies required compileSdk37, unavailable via the runner's SDK package repository.
+- Tried BOM 2026.07.00, but that exact stable BOM coordinate is not published.
+- Next candidate is published BOM 2026.06.00 with Activity Compose 1.12.4 on SDK36.
 
 ### Verification
 - Gradle wrapper checksum passes in CI.
@@ -30,6 +30,6 @@
 - Do not announce release until a tagged workflow succeeds and its Release asset is verified.
 
 ### Next
-1. Validate API36 and the older Compose dependency set.
+1. Validate BOM 2026.06.00 and SDK36 dependency resolution.
 2. Fix Gradle/Kotlin/test errors.
 3. Confirm APK artifact and publish v1.0.0.
